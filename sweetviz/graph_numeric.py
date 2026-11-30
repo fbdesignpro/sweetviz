@@ -143,7 +143,10 @@ class GraphNumeric(sweetviz.graph.Graph):
                     compare_bins_series = pd.cut(
                         to_process.compare, bins=bin_limits, labels=False, right=False
                     )
-                    source_bins_series = source_bins_series.fillna(num_bins - 1)
+                    # Values falling outside the bin limits end up as NaN and
+                    # must be folded into the last bin, same as the source
+                    # series above. See GH #172.
+                    compare_bins_series = compare_bins_series.fillna(num_bins - 1)
                     bin_averages = [None] * num_bins
                     for b in range(0, num_bins):
                         bin_averages[b] = to_process.compare_target[
@@ -204,7 +207,9 @@ class GraphNumeric(sweetviz.graph.Graph):
                     compare_bins_series = pd.cut(
                         compare_true, bins=bin_limits, labels=False, right=False
                     )
-                    source_bins_series = source_bins_series.fillna(num_bins - 1)
+                    # Same as the numeric branch above: fold out-of-range
+                    # compare values into the last bin. See GH #172.
+                    compare_bins_series = compare_bins_series.fillna(num_bins - 1)
                     total_counts_compare = bin_counts[1] * len(cleaned_compare)
                     bin_true_counts_compare = [None] * num_bins
                     for b in range(0, num_bins):
