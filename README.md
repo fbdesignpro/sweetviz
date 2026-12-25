@@ -157,6 +157,19 @@ Note that since notebooks are generally a more constrained visual environment, i
 - **filepath**: An OPTIONAL output HTML report.
 - **file_layout**: Layout for the OPTIONAL file output ONLY (same as `layout` for `show_html()`, above)
 - **file_scale**: Scale for the OPTIONAL file output ONLY (same as `scale` for `show_html()`, above)
+### save_plots()
+
+You can export the individual plots generated for a report as PNG files:
+
+```python
+my_report = sv.analyze(my_dataframe)
+plot_files = my_report.save_plots("my_plots")
+```
+
+This creates the destination directory if needed and saves each feature's
+summary and detail plots, plus source and comparison association plots when
+available. The method returns a list of paths to the PNG files it saved.
+
 # Customizing defaults: the Config file
 The package contains an INI file for configuration. You can override any setting by providing your own then calling this before creating a report:
 ```

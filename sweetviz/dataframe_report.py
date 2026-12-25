@@ -1,5 +1,7 @@
 from typing import Union, List, Tuple
 import os
+import base64
+import re
 import time
 import pandas as pd
 from numpy import isnan
@@ -535,6 +537,79 @@ class DataframeReport:
         if self.associations_html_compare:
             self.associations_html_compare = sv_html.generate_html_associations(self, "compare")
         self._page_html = sv_html.generate_html_dataframe_page(self)
+
+    def save_plots(self, directory="sweetviz_plots"):
+        """
+        Save the individual plots in this report as PNG files.
+
+        Summary and detail plots are saved for each feature, including the
+        target when present. Association plots are also saved when pairwise
+        analysis was generated.
+
+        Args:
+            directory: Destination directory. It is created if necessary.
+
+        Returns:
+            A list of paths to the PNG files written.
+        """
+        os.makedirs(directory, exist_ok=True)
+        saved_paths = []
+        used_names = set()
+
+        def save_graph(graph, plot_name):
+            if graph is None:
+                return
+
+            image_data = getattr(graph, "graph_base64", None)
+            if not image_data:
+                return
+            if isinstance(image_data, str):
+                image_data = image_data.encode("ascii")
+            image_bytes = base64.b64decode(image_data)
+            if not image_bytes:
+                return
+
+            safe_name = re.sub(
+                r"[^A-Za-z0-9._-]+", "_", str(plot_name)
+            ).strip("._") or "plot"
+            unique_name = safe_name
+            suffix = 2
+            while unique_name in used_names:
+                unique_name = "{}_{}".format(safe_name, suffix)
+                suffix += 1
+            used_names.add(unique_name)
+
+            output_path = os.path.join(directory, unique_name + ".png")
+            with open(output_path, "wb") as image_file:
+                image_file.write(image_bytes)
+            saved_paths.append(output_path)
+
+        def save_feature(feature_name, feature_data):
+            save_graph(
+                feature_data.get("minigraph"),
+                "{}_summary".format(feature_name)
+            )
+            for index, graph in enumerate(
+                feature_data.get("detail_graphs", []), start=1
+            ):
+                save_graph(
+                    graph,
+                    "{}_detail_{}".format(feature_name, index)
+                )
+
+        if self._target is not None:
+            save_feature(self._target.get("name", "target"), self._target)
+
+        for feature_name, feature_data in self._features.items():
+            save_feature(feature_name, feature_data)
+
+        for graph_name, graph in self._association_graphs.items():
+            save_graph(graph, "associations_source_{}".format(graph_name))
+
+        for graph_name, graph in self._association_graphs_compare.items():
+            save_graph(graph, "associations_compare_{}".format(graph_name))
+
+        return saved_paths
 
     def show_html(self, filepath='SWEETVIZ_REPORT.html', open_browser=True, layout='widescreen', scale=None):
         scale = float(self.use_config_if_none(scale, "html_scale"))
